@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String          @id @default(uuid()) @db.Uuid
+  name         String          @db.VarChar(120)
+  email        String          @unique @db.VarChar(254)
+  passwordHash String          @db.VarChar(255)
+  role         String          @default("USER") @db.VarChar(20)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
+  borrowRequests BorrowRequest[]
+  bookings     Booking[]
+  reviews      Review[]
+
+  @@map("users")
+}
+
+model Book {
+  id             String          @id @default(uuid()) @db.Uuid
+  title          String          @db.VarChar(200)
+  author         String          @db.VarChar(160)
+  category       String          @default("General") @db.VarChar(100)
+  description    String?         @db.Text
+  coverUrl       String?         @db.Text
+  copies         Int             @default(1)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+  borrowRequests BorrowRequest[]
+  reviews        Review[]
+
+  @@map("books")
+}
+
+model BorrowRequest {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  bookId    String   @db.Uuid
+  status    String   @default("PENDING") @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, status], map: "ix_borrow_requests_book_status")
+  @@map("borrow_requests")
+}
+
+model Booking {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  space     String   @db.VarChar(80)
+  date      DateTime @db.Date
+  timeSlot  String   @db.VarChar(32)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([space, date, timeSlot], map: "uq_bookings_slot")
+  @@map("bookings")
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  bookId    String   @db.Uuid
+  rating    Int
+  comment   String   @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId], map: "uq_reviews_user_book")
+  @@map("reviews")
+}
