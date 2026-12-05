@@ -16,6 +16,10 @@ const BookDetail = () => {
   const [hoverRating, setHoverRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [reviews, setReviews] = useState([]);
+  const [reviewError, setReviewError] = useState('');
+  const [borrowError, setBorrowError] = useState('');
+  const [isRequestingBorrow, setIsRequestingBorrow] = useState(false);
+  const [borrowRequested, setBorrowRequested] = useState(false);
 
   useEffect(() => {
     const fetchBook = async () => {
@@ -48,20 +52,35 @@ const BookDetail = () => {
     fetchBook();
   }, [id]);
 
-  const handleReviewSubmit = (e) => {
+  const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (rating === 0 || !reviewText.trim()) return;
 
-    const newReview = {
-      id: Date.now(),
-      user: 'You',
-      rating: rating,
-      comment: reviewText
-    };
+    setReviewError('');
+    try {
+      const { data } = await api.post(`/books/${id}/reviews`, {
+        rating,
+        comment: reviewText,
+      });
+      setReviews((current) => [data, ...current]);
+      setRating(0);
+      setReviewText('');
+    } catch (error) {
+      setReviewError(error.response?.data?.message || 'Could not submit your review.');
+    }
+  };
 
-    setReviews([newReview, ...reviews]);
-    setRating(0);
-    setReviewText('');
+  const handleBorrowRequest = async () => {
+    setBorrowError('');
+    setIsRequestingBorrow(true);
+    try {
+      await api.post('/borrow-requests', { bookId: book.id });
+      setBorrowRequested(true);
+    } catch (error) {
+      setBorrowError(error.response?.data?.message || 'Could not submit the borrow request.');
+    } finally {
+      setIsRequestingBorrow(false);
+    }
   };
 
   if (isLoading) {
@@ -117,11 +136,12 @@ const BookDetail = () => {
             </button>
             
             {book.availableCopies > 0 && (
-              <button className="px-6 py-3 rounded-lg font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition">
-                Request to Borrow
+              <button onClick={handleBorrowRequest} disabled={isRequestingBorrow || borrowRequested} className="px-6 py-3 rounded-lg font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition disabled:opacity-50">
+                {borrowRequested ? 'Request Submitted' : isRequestingBorrow ? 'Requesting...' : 'Request to Borrow'}
               </button>
             )}
           </div>
+          {borrowError && <p role="alert" className="mt-3 text-sm text-red-600">{borrowError}</p>}
         </div>
       </div>
 
@@ -131,6 +151,7 @@ const BookDetail = () => {
         
         <form onSubmit={handleReviewSubmit} className="mb-8 p-4 bg-gray-50 rounded-lg">
           <h3 className="font-medium text-gray-700 mb-3">Leave a Review</h3>
+          {reviewError && <p role="alert" className="mb-3 text-sm text-red-600">{reviewError}</p>}
           
           <div className="flex gap-1 mb-4">
             {[1, 2, 3, 4, 5].map((star) => (

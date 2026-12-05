@@ -1,15 +1,33 @@
 import { useReadingList } from '../context/ReadingListContext';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import api from '../services/api';
 
 const ReadingListPage = () => {
   const { readingList, removeFromReadingList } = useReadingList();
   const [requestedBooks, setRequestedBooks] = useState([]);
+  const [error, setError] = useState('');
+  const [requestingBook, setRequestingBook] = useState(null);
 
-  const handleBorrowRequest = (bookId) => {
-    // In a real app, we would call: await api.post('/borrow-requests', { bookId })
-    // For now, we update local state to show the UI change
-    setRequestedBooks([...requestedBooks, bookId]);
+  useEffect(() => {
+    api.get('/borrow-requests')
+      .then(({ data }) => setRequestedBooks(
+        data.filter((request) => request.status !== 'REJECTED').map((request) => request.bookId),
+      ))
+      .catch((requestError) => setError(requestError.response?.data?.message || 'Could not load your borrow requests.'));
+  }, []);
+
+  const handleBorrowRequest = async (bookId) => {
+    setError('');
+    setRequestingBook(bookId);
+    try {
+      await api.post('/borrow-requests', { bookId });
+      setRequestedBooks((current) => [...current, bookId]);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Could not submit the borrow request.');
+    } finally {
+      setRequestingBook(null);
+    }
   };
 
   if (readingList.length === 0) {
@@ -27,6 +45,7 @@ const ReadingListPage = () => {
   return (
     <div className="max-w-4xl mx-auto">
       <h1 className="text-3xl font-bold text-gray-900 mb-8">My Reading List</h1>
+      {error && <p role="alert" className="mb-5 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
       <div className="space-y-4">
         {readingList.map((book) => {
           const isRequested = requestedBooks.includes(book.id);
@@ -45,8 +64,8 @@ const ReadingListPage = () => {
                     Requested
                   </button>
                 ) : (
-                  <button onClick={() => handleBorrowRequest(book.id)} className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium transition">
-                    Request Borrow
+                  <button disabled={requestingBook === book.id} onClick={() => handleBorrowRequest(book.id)} className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium transition disabled:opacity-50">
+                    {requestingBook === book.id ? 'Requesting...' : 'Request Borrow'}
                   </button>
                 )}
                 <button onClick={() => removeFromReadingList(book.id)} className="flex-1 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 font-medium transition">

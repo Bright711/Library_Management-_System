@@ -14,9 +14,12 @@ const HomePage = () => {
         setIsLoading(true);
         // Try to fetch from backend
         const response = await api.get('/books');
+        if (!Array.isArray(response.data)) {
+          throw new TypeError('Expected the books API to return an array.');
+        }
         setBooks(response.data);
         setFilteredBooks(response.data);
-      } catch (err) {
+      } catch {
         // Fallback mock data (8 Books with REAL book covers via Open Library)
         const mockBooks = [
           { id: 1, title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', category: 'Classic', availableCopies: 3, coverUrl: 'https://covers.openlibrary.org/b/isbn/9780743273565-L.jpg' },

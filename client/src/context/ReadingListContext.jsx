@@ -1,12 +1,13 @@
 import { createContext, useState, useContext, useEffect } from 'react';
+import { readStoredJson } from '../utils/storage';
 
 const ReadingListContext = createContext();
 
 export const ReadingListProvider = ({ children }) => {
   // Load the saved list from localStorage when the app starts
   const [readingList, setReadingList] = useState(() => {
-    const saved = localStorage.getItem('readingList');
-    return saved ? JSON.parse(saved) : [];
+    const saved = readStoredJson('readingList', []);
+    return Array.isArray(saved) ? saved : [];
   });
 
   // Save the list to localStorage every time it changes

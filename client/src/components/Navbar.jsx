@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { readStoredJson } from '../utils/storage';
 
 const Navbar = () => {
   const [user, setUser] = useState(null);
@@ -8,8 +9,8 @@ const Navbar = () => {
 
   // Re-check who is logged in whenever the page changes
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem('user') || 'null');
-    setUser(storedUser);
+    const storedUser = readStoredJson('user', null);
+    setUser(storedUser && typeof storedUser === 'object' && !Array.isArray(storedUser) ? storedUser : null);
   }, [location.pathname]);
 
   const handleLogout = () => {

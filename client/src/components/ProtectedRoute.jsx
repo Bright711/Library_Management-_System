@@ -1,8 +1,10 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import { readStoredJson } from '../utils/storage';
 
 const ProtectedRoute = ({ allowedRoles }) => {
   const token = localStorage.getItem('token');
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const storedUser = readStoredJson('user', null);
+  const user = storedUser && typeof storedUser === 'object' && !Array.isArray(storedUser) ? storedUser : null;
 
   // 1. Check if authenticated
   if (!token) {
